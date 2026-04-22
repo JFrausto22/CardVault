@@ -1,0 +1,1311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CardVault — Store Management</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #161b24;
+    --surface2: #1e2535;
+    --border: #2a3347;
+    --accent: #f0c040;
+    --accent2: #3b82f6;
+    --accent3: #10b981;
+    --danger: #ef4444;
+    --text: #e8eaf0;
+    --muted: #6b7a99;
+    --card-w: 320px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* HEADER */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 28px;
+    height: 60px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 26px;
+    letter-spacing: 2px;
+    color: var(--accent);
+  }
+
+  .logo span { color: var(--text); }
+
+  nav { display: flex; gap: 4px; }
+
+  nav button {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    padding: 8px 18px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all .15s;
+    letter-spacing: .3px;
+  }
+
+  nav button.active, nav button:hover {
+    background: var(--surface2);
+    color: var(--text);
+  }
+
+  nav button.active { color: var(--accent); }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .badge {
+    background: var(--accent);
+    color: #000;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 99px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* LAYOUT */
+  main { flex: 1; display: flex; overflow: hidden; }
+
+  .view { display: none; flex: 1; overflow: hidden; }
+  .view.active { display: flex; }
+
+  /* ===================== INVENTORY VIEW ===================== */
+  #inv-view { flex-direction: column; }
+
+  .inv-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 28px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    flex-wrap: wrap;
+  }
+
+  .search-wrap {
+    position: relative;
+    flex: 1;
+    min-width: 200px;
+    max-width: 360px;
+  }
+
+  .search-wrap input {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    padding: 9px 14px 9px 36px;
+    border-radius: 8px;
+    outline: none;
+    transition: border-color .15s;
+  }
+
+  .search-wrap input:focus { border-color: var(--accent2); }
+
+  .search-wrap::before {
+    content: '⌕';
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    font-size: 16px;
+  }
+
+  select, .btn-sm {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    padding: 9px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    outline: none;
+  }
+
+  select:focus { border-color: var(--accent2); }
+
+  .btn {
+    border: none;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 9px 20px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all .15s;
+    letter-spacing: .2px;
+  }
+
+  .btn-primary { background: var(--accent); color: #000; }
+  .btn-primary:hover { background: #ffd060; }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-danger:hover { background: #f87171; }
+  .btn-ghost {
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-ghost:hover { border-color: var(--muted); }
+  .btn-green { background: var(--accent3); color: #000; }
+  .btn-green:hover { background: #34d399; }
+
+  .inv-content { flex: 1; overflow-y: auto; padding: 20px 28px; }
+
+  .inv-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px;
+  }
+
+  .stat-card .label {
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .stat-card .value {
+    font-family: 'DM Mono', monospace;
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--accent);
+  }
+
+  /* TABLE */
+  .table-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+
+  thead th {
+    background: var(--surface2);
+    padding: 12px 16px;
+    text-align: left;
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-family: 'DM Mono', monospace;
+    font-weight: 500;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+  }
+
+  thead th:hover { color: var(--text); }
+
+  tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background .1s;
+    cursor: pointer;
+  }
+
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: var(--surface2); }
+
+  tbody td { padding: 11px 16px; vertical-align: middle; }
+
+  .card-name { font-weight: 500; color: var(--text); }
+  .card-set { font-size: 12px; color: var(--muted); font-family: 'DM Mono', monospace; }
+
+  .type-badge {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 5px;
+    font-family: 'DM Mono', monospace;
+    letter-spacing: .5px;
+    text-transform: uppercase;
+  }
+
+  .type-pokemon  { background: #fde68a22; color: #fbbf24; border: 1px solid #fbbf2444; }
+  .type-mtg      { background: #a78bfa22; color: #a78bfa; border: 1px solid #a78bfa44; }
+  .type-sports   { background: #34d39922; color: #10b981; border: 1px solid #10b98144; }
+  .type-yugioh   { background: #fb923c22; color: #fb923c; border: 1px solid #fb923c44; }
+  .type-lorcana  { background: #38bdf822; color: #38bdf8; border: 1px solid #38bdf844; }
+  .type-miniature{ background: #f472b622; color: #f472b6; border: 1px solid #f472b644; }
+  .type-other    { background: #94a3b822; color: #94a3b8; border: 1px solid #94a3b844; }
+
+  .cond-badge {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .cond-Mint, .cond-NM { background: #10b98122; color: #10b981; }
+  .cond-LP             { background: #3b82f622; color: #60a5fa; }
+  .cond-MP             { background: #f59e0b22; color: #fbbf24; }
+  .cond-HP, .cond-DMG  { background: #ef444422; color: #f87171; }
+
+  .price { font-family: 'DM Mono', monospace; font-weight: 500; }
+  .qty   { font-family: 'DM Mono', monospace; text-align: center; }
+  .qty.low { color: var(--danger); font-weight: 700; }
+
+  .row-actions { display: flex; gap: 6px; }
+  .row-actions button {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: 'DM Mono', monospace;
+    transition: all .12s;
+  }
+  .row-actions button:hover { color: var(--text); border-color: var(--muted); }
+  .row-actions .add-to-cart:hover { color: var(--accent3); border-color: var(--accent3); }
+  .row-actions .edit-btn:hover  { color: var(--accent2); border-color: var(--accent2); }
+  .row-actions .del-btn:hover   { color: var(--danger);  border-color: var(--danger);  }
+
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--muted);
+  }
+
+  .empty-state .icon { font-size: 40px; margin-bottom: 12px; }
+  .empty-state p { font-size: 14px; }
+
+  /* ===================== POS VIEW ===================== */
+  #pos-view { gap: 0; }
+
+  .pos-catalog {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid var(--border);
+    overflow: hidden;
+  }
+
+  .pos-toolbar {
+    display: flex;
+    gap: 10px;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    flex-wrap: wrap;
+  }
+
+  .pos-grid {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 12px;
+    align-content: start;
+  }
+
+  .pos-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    cursor: pointer;
+    transition: all .15s;
+    position: relative;
+  }
+
+  .pos-card:hover { border-color: var(--accent2); transform: translateY(-1px); }
+  .pos-card.out { opacity: .4; pointer-events: none; }
+
+  .pos-card-name { font-weight: 600; font-size: 14px; margin-bottom: 4px; }
+  .pos-card-meta { font-size: 11px; color: var(--muted); margin-bottom: 10px; font-family: 'DM Mono', monospace; }
+
+  .pos-card-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .pos-card-price { font-family: 'DM Mono', monospace; font-size: 16px; font-weight: 600; color: var(--accent); }
+  .pos-card-qty { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted); }
+
+  .pos-add-btn {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: var(--accent2);
+    border: none;
+    color: #fff;
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    font-size: 16px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity .12s;
+  }
+
+  .pos-card:hover .pos-add-btn { opacity: 1; }
+
+  /* CART */
+  .cart-panel {
+    width: 340px;
+    min-width: 300px;
+    display: flex;
+    flex-direction: column;
+    background: var(--surface);
+  }
+
+  .cart-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 20px;
+    letter-spacing: 1.5px;
+  }
+
+  .cart-items { flex: 1; overflow-y: auto; padding: 12px; }
+
+  .cart-item {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    padding: 10px;
+    background: var(--surface2);
+    border-radius: 8px;
+    margin-bottom: 8px;
+    font-size: 13px;
+  }
+
+  .cart-item-info { flex: 1; min-width: 0; }
+  .cart-item-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cart-item-meta { font-size: 11px; color: var(--muted); font-family: 'DM Mono', monospace; }
+
+  .cart-qty-ctrl {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .cart-qty-ctrl button {
+    background: var(--border);
+    border: none;
+    color: var(--text);
+    width: 22px;
+    height: 22px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 15px;
+    line-height: 1;
+    transition: background .1s;
+  }
+
+  .cart-qty-ctrl button:hover { background: var(--muted); }
+  .cart-item-price { font-family: 'DM Mono', monospace; font-weight: 600; color: var(--accent); font-size: 13px; }
+
+  .cart-remove {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 16px;
+    cursor: pointer;
+    padding: 2px 4px;
+    border-radius: 4px;
+    transition: color .1s;
+  }
+  .cart-remove:hover { color: var(--danger); }
+
+  .cart-empty { text-align: center; padding: 40px 20px; color: var(--muted); font-size: 13px; }
+
+  .cart-summary {
+    padding: 16px 20px;
+    border-top: 1px solid var(--border);
+  }
+
+  .cart-line {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    margin-bottom: 8px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .cart-line .lbl { color: var(--muted); }
+  .cart-total { font-size: 18px; font-weight: 700; color: var(--accent); }
+
+  .discount-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .discount-row input {
+    flex: 1;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    padding: 8px 10px;
+    border-radius: 7px;
+    outline: none;
+  }
+
+  .checkout-btn {
+    width: 100%;
+    background: var(--accent);
+    border: none;
+    color: #000;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 20px;
+    letter-spacing: 2px;
+    padding: 14px;
+    border-radius: 10px;
+    cursor: pointer;
+    margin-top: 10px;
+    transition: background .15s;
+  }
+
+  .checkout-btn:hover { background: #ffd060; }
+  .checkout-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+  /* ===================== MODALS ===================== */
+  .overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.7);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .overlay.open { display: flex; }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    width: 100%;
+    max-width: 520px;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 28px;
+  }
+
+  .modal h2 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 1.5px;
+    margin-bottom: 22px;
+    color: var(--accent);
+  }
+
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .form-grid .full { grid-column: 1 / -1; }
+
+  .field label {
+    display: block;
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .field input, .field select, .field textarea {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    padding: 9px 12px;
+    border-radius: 8px;
+    outline: none;
+    transition: border-color .15s;
+  }
+
+  .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent2); }
+  .field textarea { resize: vertical; min-height: 70px; }
+
+  .modal-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 24px;
+    justify-content: flex-end;
+  }
+
+  /* RECEIPT MODAL */
+  .receipt {
+    background: #fff;
+    color: #111;
+    border-radius: 8px;
+    padding: 24px;
+    max-width: 320px;
+    margin: 0 auto;
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+  }
+
+  .receipt h3 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 2px;
+    text-align: center;
+    margin-bottom: 4px;
+    color: #000;
+  }
+
+  .receipt .r-meta { text-align: center; color: #555; font-size: 11px; margin-bottom: 16px; }
+  .receipt hr { border: none; border-top: 1px dashed #bbb; margin: 12px 0; }
+  .receipt .r-line { display: flex; justify-content: space-between; margin-bottom: 4px; }
+  .receipt .r-total { font-weight: 700; font-size: 16px; }
+  .receipt .r-footer { text-align: center; color: #888; font-size: 10px; margin-top: 14px; }
+
+  /* TOAST */
+  #toast {
+    position: fixed;
+    bottom: 28px;
+    right: 28px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 14px;
+    padding: 12px 20px;
+    border-radius: 10px;
+    z-index: 999;
+    transform: translateY(80px);
+    opacity: 0;
+    transition: all .25s;
+    font-family: 'DM Mono', monospace;
+  }
+
+  #toast.show { transform: translateY(0); opacity: 1; }
+  #toast.success { border-color: var(--accent3); color: var(--accent3); }
+  #toast.error   { border-color: var(--danger);  color: var(--danger);  }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Card<span>Vault</span></div>
+  <nav>
+    <button class="active" onclick="switchView('inventory')">📦 Inventory</button>
+    <button onclick="switchView('pos')">🛒 Point of Sale</button>
+  </nav>
+  <div class="header-right">
+    <span>Cart: <span id="cart-badge" class="badge">0</span></span>
+    <span id="header-inv-count" style="font-size:12px">— items</span>
+  </div>
+</header>
+
+<main>
+  <!-- ====== INVENTORY VIEW ====== -->
+  <div id="inv-view" class="view active">
+    <div class="inv-toolbar">
+      <div class="search-wrap">
+        <input type="text" id="inv-search" placeholder="Search cards…" oninput="renderInventory()">
+      </div>
+      <select id="filter-type" onchange="renderInventory()">
+        <option value="">All Types</option>
+        <option>Pokemon</option>
+        <option>MTG</option>
+        <option>Sports</option>
+        <option>YuGiOh</option>
+        <option>Lorcana</option>
+        <option>Miniature</option>
+        <option>Other</option>
+      </select>
+      <select id="filter-cond" onchange="renderInventory()">
+        <option value="">All Conditions</option>
+        <option>Mint</option>
+        <option>NM</option>
+        <option>LP</option>
+        <option>MP</option>
+        <option>HP</option>
+        <option>DMG</option>
+      </select>
+      <select id="sort-by" onchange="renderInventory()">
+        <option value="name">Sort: Name</option>
+        <option value="price-asc">Price ↑</option>
+        <option value="price-desc">Price ↓</option>
+        <option value="qty">Qty</option>
+        <option value="type">Type</option>
+      </select>
+      <button class="btn btn-primary" onclick="openAddModal()">+ Add Card</button>
+    </div>
+    <div class="inv-content">
+      <div class="inv-stats" id="inv-stats"></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th onclick="setSortCol('name')">Card Name</th>
+              <th onclick="setSortCol('type')">Type</th>
+              <th onclick="setSortCol('set')">Set / Series</th>
+              <th onclick="setSortCol('cond')">Condition</th>
+              <th onclick="setSortCol('price')">Price</th>
+              <th onclick="setSortCol('qty')">Qty</th>
+              <th>SKU</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="inv-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== POS VIEW ====== -->
+  <div id="pos-view" class="view">
+    <div class="pos-catalog">
+      <div class="pos-toolbar">
+        <div class="search-wrap" style="max-width:280px">
+          <input type="text" id="pos-search" placeholder="Search inventory…" oninput="renderPOS()">
+        </div>
+        <select id="pos-filter-type" onchange="renderPOS()">
+          <option value="">All Types</option>
+          <option>Pokemon</option>
+          <option>MTG</option>
+          <option>Sports</option>
+          <option>YuGiOh</option>
+          <option>Lorcana</option>
+          <option>Miniature</option>
+          <option>Other</option>
+        </select>
+      </div>
+      <div class="pos-grid" id="pos-grid"></div>
+    </div>
+
+    <!-- CART -->
+    <div class="cart-panel">
+      <div class="cart-header">
+        <span>Current Sale</span>
+        <button class="btn-sm" onclick="clearCart()" style="font-size:12px;padding:5px 10px">Clear</button>
+      </div>
+      <div class="cart-items" id="cart-items"><div class="cart-empty">No items added yet.<br>Click a card to add it.</div></div>
+      <div class="cart-summary">
+        <div class="cart-line"><span class="lbl">Subtotal</span><span id="cart-subtotal">$0.00</span></div>
+        <div class="discount-row">
+          <input type="number" id="discount-val" placeholder="Discount $" min="0" step="0.01" oninput="updateCartTotals()">
+          <select id="discount-type" onchange="updateCartTotals()" style="background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:7px;padding:8px 10px;font-family:'DM Mono',monospace;font-size:13px;cursor:pointer;outline:none;">
+            <option value="flat">$ Off</option>
+            <option value="pct">% Off</option>
+          </select>
+        </div>
+        <div class="cart-line"><span class="lbl">Discount</span><span id="cart-discount" style="color:var(--accent3)">-$0.00</span></div>
+        <div class="cart-line" style="border-top:1px solid var(--border);padding-top:10px;margin-top:4px">
+          <span class="lbl" style="font-size:15px;color:var(--text)">Total</span>
+          <span id="cart-total" class="cart-total">$0.00</span>
+        </div>
+        <select id="payment-method" style="width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);font-family:'DM Mono',monospace;font-size:13px;padding:9px 12px;border-radius:8px;cursor:pointer;outline:none;margin-bottom:4px;">
+          <option>Cash</option>
+          <option>Card</option>
+          <option>Venmo / PayPal</option>
+          <option>Store Credit</option>
+          <option>Trade</option>
+        </select>
+        <button class="checkout-btn" id="checkout-btn" onclick="checkout()" disabled>CHECKOUT</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ====== ADD / EDIT MODAL ====== -->
+<div class="overlay" id="card-modal">
+  <div class="modal">
+    <h2 id="modal-title">ADD CARD</h2>
+    <div class="form-grid">
+      <div class="field full">
+        <label>Card Name *</label>
+        <input type="text" id="f-name" placeholder="e.g. Charizard ex">
+      </div>
+      <div class="field">
+        <label>Type *</label>
+        <select id="f-type">
+          <option>Pokemon</option>
+          <option>MTG</option>
+          <option>Sports</option>
+          <option>YuGiOh</option>
+          <option>Lorcana</option>
+          <option>Miniature</option>
+          <option>Other</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Condition *</label>
+        <select id="f-cond">
+          <option>Mint</option>
+          <option>NM</option>
+          <option>LP</option>
+          <option>MP</option>
+          <option>HP</option>
+          <option>DMG</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Set / Series</label>
+        <input type="text" id="f-set" placeholder="e.g. Obsidian Flames">
+      </div>
+      <div class="field">
+        <label>Card Number</label>
+        <input type="text" id="f-num" placeholder="e.g. 125/197">
+      </div>
+      <div class="field">
+        <label>Rarity</label>
+        <select id="f-rarity">
+          <option value="">—</option>
+          <option>Common</option>
+          <option>Uncommon</option>
+          <option>Rare</option>
+          <option>Holo Rare</option>
+          <option>Ultra Rare</option>
+          <option>Secret Rare</option>
+          <option>Special</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Price ($) *</label>
+        <input type="number" id="f-price" placeholder="0.00" min="0" step="0.01">
+      </div>
+      <div class="field">
+        <label>Cost Basis ($)</label>
+        <input type="number" id="f-cost" placeholder="0.00" min="0" step="0.01">
+      </div>
+      <div class="field">
+        <label>Quantity *</label>
+        <input type="number" id="f-qty" placeholder="1" min="0" step="1">
+      </div>
+      <div class="field">
+        <label>Low Stock Alert</label>
+        <input type="number" id="f-low" placeholder="2" min="0" step="1">
+      </div>
+      <div class="field">
+        <label>SKU / Barcode</label>
+        <input type="text" id="f-sku" placeholder="Auto-generated if blank">
+      </div>
+      <div class="field">
+        <label>Language</label>
+        <select id="f-lang">
+          <option>English</option>
+          <option>Japanese</option>
+          <option>Korean</option>
+          <option>Spanish</option>
+          <option>Other</option>
+        </select>
+      </div>
+      <div class="field full">
+        <label>Notes</label>
+        <textarea id="f-notes" placeholder="PSA grade, foil variant, signed, etc."></textarea>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('card-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveCard()">Save Card</button>
+    </div>
+  </div>
+</div>
+
+<!-- ====== RECEIPT MODAL ====== -->
+<div class="overlay" id="receipt-modal">
+  <div class="modal" style="max-width:380px">
+    <h2>SALE COMPLETE</h2>
+    <div id="receipt-content"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('receipt-modal')">Close</button>
+      <button class="btn btn-primary" onclick="printReceipt()">🖨 Print</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ============================================================
+// DATA LAYER
+// ============================================================
+let inventory = JSON.parse(localStorage.getItem('cv_inventory') || '[]');
+let sales     = JSON.parse(localStorage.getItem('cv_sales')     || '[]');
+let cart      = [];
+let editingId = null;
+
+function save() {
+  localStorage.setItem('cv_inventory', JSON.stringify(inventory));
+  localStorage.setItem('cv_sales',     JSON.stringify(sales));
+}
+
+function genSKU(type) {
+  const prefix = { Pokemon:'PKM', MTG:'MTG', Sports:'SPT', YuGiOh:'YGO', Lorcana:'LOR', Miniature:'MIN', Other:'OTH' };
+  return (prefix[type] || 'CVL') + '-' + Math.random().toString(36).slice(2,6).toUpperCase();
+}
+
+// Seed demo data if empty
+if (!inventory.length) {
+  const demo = [
+    { name:'Charizard ex', type:'Pokemon', set:'Obsidian Flames', num:'125/197', rarity:'Ultra Rare', cond:'NM', price:45.00, cost:22.00, qty:3, low:2, sku:'PKM-ZX9A', lang:'English', notes:'Popular pull' },
+    { name:'Black Lotus', type:'MTG', set:'Alpha', num:'232', rarity:'Rare', cond:'HP', price:7500.00, cost:5000.00, qty:1, low:1, sku:'MTG-BL01', lang:'English', notes:'Heavily played, store display copy' },
+    { name:'Pikachu 1st Ed.', type:'Pokemon', set:'Base Set', num:'58/102', rarity:'Common', cond:'LP', price:12.00, cost:5.00, qty:8, low:3, sku:'PKM-PK01', lang:'English', notes:'' },
+    { name:'Shohei Ohtani RC', type:'Sports', set:'2018 Topps', num:'700', rarity:'Rare', cond:'Mint', price:320.00, cost:140.00, qty:2, low:1, sku:'SPT-OH18', lang:'English', notes:'Rookie card' },
+    { name:'Mox Sapphire', type:'MTG', set:'Beta', num:'265', rarity:'Rare', cond:'MP', price:3200.00, cost:2100.00, qty:1, low:1, sku:'MTG-MX02', lang:'English', notes:'' },
+    { name:'Dark Magician (Alt Art)', type:'YuGiOh', set:'Legend of Blue Eyes', num:'LOB-005', rarity:'Ultra Rare', cond:'NM', price:28.00, cost:12.00, qty:5, low:2, sku:'YGO-DM05', lang:'English', notes:'' },
+    { name:'Elsa (Storyborn)', type:'Lorcana', set:"The First Chapter", num:'43/204', rarity:'Uncommon', cond:'NM', price:3.50, cost:1.00, qty:12, low:4, sku:'LOR-EL43', lang:'English', notes:'' },
+    { name:'Space Marine Captain', type:'Miniature', set:'Warhammer 40K', num:'—', rarity:'Special', cond:'Mint', price:55.00, cost:30.00, qty:4, low:2, sku:'MIN-SM01', lang:'English', notes:'Sealed box' },
+    { name:'Umbreon VMAX', type:'Pokemon', set:'Evolving Skies', num:'215/203', rarity:'Secret Rare', cond:'NM', price:88.00, cost:40.00, qty:2, low:1, sku:'PKM-UV01', lang:'English', notes:'Alt art' },
+    { name:'LeBron James Rookie', type:'Sports', set:'2003 Topps Chrome', num:'111', rarity:'Holo Rare', cond:'LP', price:1850.00, cost:900.00, qty:1, low:1, sku:'SPT-LJ03', lang:'English', notes:'Graded PSA 7 equivalent' },
+  ];
+  demo.forEach(d => { d.id = crypto.randomUUID(); inventory.push(d); });
+  save();
+}
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+function switchView(v) {
+  document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById(v === 'inventory' ? 'inv-view' : 'pos-view').classList.add('active');
+  document.querySelectorAll('nav button')[v === 'inventory' ? 0 : 1].classList.add('active');
+  if (v === 'pos') renderPOS();
+  if (v === 'inventory') renderInventory();
+}
+
+// ============================================================
+// INVENTORY
+// ============================================================
+let sortCol = 'name', sortDir = 1;
+
+function setSortCol(col) {
+  if (sortCol === col) sortDir *= -1;
+  else { sortCol = col; sortDir = 1; }
+  renderInventory();
+}
+
+function getFiltered() {
+  const q    = document.getElementById('inv-search').value.toLowerCase();
+  const type = document.getElementById('filter-type').value;
+  const cond = document.getElementById('filter-cond').value;
+  const sort = document.getElementById('sort-by').value;
+
+  let items = inventory.filter(i =>
+    (!q    || i.name.toLowerCase().includes(q) || i.set?.toLowerCase().includes(q) || i.sku?.toLowerCase().includes(q)) &&
+    (!type || i.type === type) &&
+    (!cond || i.cond === cond)
+  );
+
+  items.sort((a, b) => {
+    if (sort === 'price-asc')  return a.price - b.price;
+    if (sort === 'price-desc') return b.price - a.price;
+    if (sort === 'qty')        return a.qty - b.qty;
+    if (sort === 'type')       return a.type.localeCompare(b.type);
+    return a.name.localeCompare(b.name);
+  });
+
+  return items;
+}
+
+function renderInventory() {
+  const items = getFiltered();
+  const tbody = document.getElementById('inv-tbody');
+
+  // Stats
+  const totalItems  = inventory.reduce((s, i) => s + i.qty, 0);
+  const totalValue  = inventory.reduce((s, i) => s + i.price * i.qty, 0);
+  const totalCost   = inventory.reduce((s, i) => s + (i.cost || 0) * i.qty, 0);
+  const lowStockCnt = inventory.filter(i => i.qty > 0 && i.qty <= (i.low || 2)).length;
+
+  document.getElementById('inv-stats').innerHTML = `
+    <div class="stat-card"><div class="label">Total SKUs</div><div class="value">${inventory.length}</div></div>
+    <div class="stat-card"><div class="label">Units in Stock</div><div class="value">${totalItems}</div></div>
+    <div class="stat-card"><div class="label">Retail Value</div><div class="value">$${totalValue.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}</div></div>
+    <div class="stat-card"><div class="label">Cost Basis</div><div class="value">$${totalCost.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}</div></div>
+    <div class="stat-card"><div class="label">Low Stock</div><div class="value" style="color:${lowStockCnt>0?'var(--danger)':'var(--accent3)'}">${lowStockCnt}</div></div>
+  `;
+  document.getElementById('header-inv-count').textContent = `${inventory.length} SKUs`;
+
+  if (!items.length) {
+    tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state"><div class="icon">🃏</div><p>No cards match your filters.</p></div></td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = items.map(i => `
+    <tr>
+      <td>
+        <div class="card-name">${esc(i.name)}</div>
+        ${i.notes ? `<div class="card-set">${esc(i.notes)}</div>` : ''}
+      </td>
+      <td><span class="type-badge type-${i.type.toLowerCase()}">${esc(i.type)}</span></td>
+      <td>
+        <div>${esc(i.set || '—')}</div>
+        ${i.num ? `<div class="card-set">#${esc(i.num)}</div>` : ''}
+      </td>
+      <td><span class="cond-badge cond-${i.cond}">${esc(i.cond)}</span></td>
+      <td class="price">$${i.price.toFixed(2)}</td>
+      <td class="qty ${i.qty <= (i.low||2) && i.qty > 0 ? 'low' : ''}">${i.qty}${i.qty === 0 ? ' ⚠' : ''}</td>
+      <td style="font-family:'DM Mono',monospace;font-size:12px;color:var(--muted)">${esc(i.sku)}</td>
+      <td>
+        <div class="row-actions">
+          <button class="add-to-cart" onclick="addToCartById('${i.id}',event)" ${i.qty===0?'disabled':''}>+ Cart</button>
+          <button class="edit-btn" onclick="openEditModal('${i.id}',event)">Edit</button>
+          <button class="del-btn" onclick="deleteCard('${i.id}',event)">Del</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function esc(s) {
+  if (!s) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ============================================================
+// CARD MODAL
+// ============================================================
+function openAddModal() {
+  editingId = null;
+  document.getElementById('modal-title').textContent = 'ADD CARD';
+  ['name','type','set','num','rarity','price','cost','qty','low','sku','lang','notes','cond'].forEach(f => {
+    const el = document.getElementById('f-'+f);
+    if (el) el.value = '';
+  });
+  document.getElementById('f-qty').value  = 1;
+  document.getElementById('f-low').value  = 2;
+  document.getElementById('f-lang').value = 'English';
+  document.getElementById('f-cond').value = 'NM';
+  document.getElementById('card-modal').classList.add('open');
+}
+
+function openEditModal(id, e) {
+  e && e.stopPropagation();
+  const item = inventory.find(i => i.id === id);
+  if (!item) return;
+  editingId = id;
+  document.getElementById('modal-title').textContent = 'EDIT CARD';
+  document.getElementById('f-name').value  = item.name;
+  document.getElementById('f-type').value  = item.type;
+  document.getElementById('f-set').value   = item.set  || '';
+  document.getElementById('f-num').value   = item.num  || '';
+  document.getElementById('f-rarity').value= item.rarity||'';
+  document.getElementById('f-price').value = item.price;
+  document.getElementById('f-cost').value  = item.cost || '';
+  document.getElementById('f-qty').value   = item.qty;
+  document.getElementById('f-low').value   = item.low  || 2;
+  document.getElementById('f-sku').value   = item.sku  || '';
+  document.getElementById('f-lang').value  = item.lang || 'English';
+  document.getElementById('f-notes').value = item.notes|| '';
+  document.getElementById('f-cond').value  = item.cond || 'NM';
+  document.getElementById('card-modal').classList.add('open');
+}
+
+function saveCard() {
+  const name  = document.getElementById('f-name').value.trim();
+  const price = parseFloat(document.getElementById('f-price').value);
+  const qty   = parseInt(document.getElementById('f-qty').value);
+  const type  = document.getElementById('f-type').value;
+
+  if (!name)         return toast('Card name is required', 'error');
+  if (isNaN(price))  return toast('Valid price is required', 'error');
+  if (isNaN(qty))    return toast('Valid quantity is required', 'error');
+
+  const data = {
+    name, type,
+    set:    document.getElementById('f-set').value.trim(),
+    num:    document.getElementById('f-num').value.trim(),
+    rarity: document.getElementById('f-rarity').value,
+    cond:   document.getElementById('f-cond').value,
+    price,
+    cost:   parseFloat(document.getElementById('f-cost').value) || 0,
+    qty,
+    low:    parseInt(document.getElementById('f-low').value) || 2,
+    sku:    document.getElementById('f-sku').value.trim() || genSKU(type),
+    lang:   document.getElementById('f-lang').value,
+    notes:  document.getElementById('f-notes').value.trim(),
+  };
+
+  if (editingId) {
+    const idx = inventory.findIndex(i => i.id === editingId);
+    inventory[idx] = { ...inventory[idx], ...data };
+    toast('Card updated', 'success');
+  } else {
+    inventory.push({ id: crypto.randomUUID(), ...data });
+    toast('Card added to inventory', 'success');
+  }
+
+  save();
+  closeModal('card-modal');
+  renderInventory();
+}
+
+function deleteCard(id, e) {
+  e && e.stopPropagation();
+  if (!confirm('Delete this card from inventory?')) return;
+  inventory = inventory.filter(i => i.id !== id);
+  save();
+  renderInventory();
+  toast('Card deleted', 'error');
+}
+
+// ============================================================
+// POS
+// ============================================================
+function renderPOS() {
+  const q    = document.getElementById('pos-search').value.toLowerCase();
+  const type = document.getElementById('pos-filter-type').value;
+
+  const items = inventory.filter(i =>
+    (!q    || i.name.toLowerCase().includes(q) || i.set?.toLowerCase().includes(q)) &&
+    (!type || i.type === type)
+  );
+
+  const grid = document.getElementById('pos-grid');
+
+  if (!items.length) {
+    grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:60px;color:var(--muted);font-size:14px">No cards found</div>`;
+    return;
+  }
+
+  grid.innerHTML = items.map(i => `
+    <div class="pos-card ${i.qty === 0 ? 'out' : ''}" onclick="addToCartById('${i.id}')">
+      <button class="pos-add-btn" onclick="addToCartById('${i.id}',event)">+</button>
+      <span class="type-badge type-${i.type.toLowerCase()}">${esc(i.type)}</span>
+      <div class="pos-card-name" style="margin-top:8px">${esc(i.name)}</div>
+      <div class="pos-card-meta">${esc(i.set||'')}${i.cond ? ' · '+i.cond : ''}</div>
+      <div class="pos-card-footer">
+        <span class="pos-card-price">$${i.price.toFixed(2)}</span>
+        <span class="pos-card-qty">${i.qty > 0 ? `${i.qty} in stock` : 'Out of stock'}</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function addToCartById(id, e) {
+  e && e.stopPropagation();
+  const item = inventory.find(i => i.id === id);
+  if (!item || item.qty === 0) return;
+
+  const existing = cart.find(c => c.id === id);
+  if (existing) {
+    if (existing.qty >= item.qty) return toast('No more stock available', 'error');
+    existing.qty++;
+  } else {
+    cart.push({ id, name: item.name, price: item.price, qty: 1, type: item.type, cond: item.cond });
+  }
+
+  renderCart();
+  toast(`${item.name} added to cart`, 'success');
+}
+
+function renderCart() {
+  const el = document.getElementById('cart-items');
+  document.getElementById('cart-badge').textContent = cart.reduce((s,c) => s+c.qty, 0);
+
+  if (!cart.length) {
+    el.innerHTML = `<div class="cart-empty">No items added yet.<br>Click a card to add it.</div>`;
+    document.getElementById('checkout-btn').disabled = true;
+    updateCartTotals();
+    return;
+  }
+
+  document.getElementById('checkout-btn').disabled = false;
+
+  el.innerHTML = cart.map(c => `
+    <div class="cart-item">
+      <div class="cart-item-info">
+        <div class="cart-item-name">${esc(c.name)}</div>
+        <div class="cart-item-meta">${esc(c.type)} · ${esc(c.cond)} · $${c.price.toFixed(2)} ea</div>
+      </div>
+      <div class="cart-qty-ctrl">
+        <button onclick="adjustCart('${c.id}',-1)">−</button>
+        <span>${c.qty}</span>
+        <button onclick="adjustCart('${c.id}',1)">+</button>
+      </div>
+      <span class="cart-item-price">$${(c.price * c.qty).toFixed(2)}</span>
+      <button class="cart-remove" onclick="removeFromCart('${c.id}')">×</button>
+    </div>
+  `).join('');
+
+  updateCartTotals();
+}
+
+function adjustCart(id, delta) {
+  const idx = cart.findIndex(c => c.id === id);
+  if (idx === -1) return;
+  const invItem = inventory.find(i => i.id === id);
+  cart[idx].qty += delta;
+  if (cart[idx].qty > (invItem?.qty || 999)) { cart[idx].qty = invItem?.qty || 1; toast('No more stock', 'error'); }
+  if (cart[idx].qty <= 0) cart.splice(idx, 1);
+  renderCart();
+}
+
+function removeFromCart(id) { cart = cart.filter(c => c.id !== id); renderCart(); }
+
+function clearCart() { cart = []; renderCart(); }
+
+function updateCartTotals() {
+  const sub  = cart.reduce((s, c) => s + c.price * c.qty, 0);
+  const dv   = parseFloat(document.getElementById('discount-val').value) || 0;
+  const dt   = document.getElementById('discount-type').value;
+  const disc = dt === 'pct' ? Math.min(sub, sub * dv / 100) : Math.min(sub, dv);
+  const total = Math.max(0, sub - disc);
+
+  document.getElementById('cart-subtotal').textContent = `$${sub.toFixed(2)}`;
+  document.getElementById('cart-discount').textContent  = `-$${disc.toFixed(2)}`;
+  document.getElementById('cart-total').textContent     = `$${total.toFixed(2)}`;
+}
+
+function checkout() {
+  if (!cart.length) return;
+  const sub   = cart.reduce((s, c) => s + c.price * c.qty, 0);
+  const dv    = parseFloat(document.getElementById('discount-val').value) || 0;
+  const dt    = document.getElementById('discount-type').value;
+  const disc  = dt === 'pct' ? Math.min(sub, sub * dv / 100) : Math.min(sub, dv);
+  const total = Math.max(0, sub - disc);
+  const method= document.getElementById('payment-method').value;
+  const now   = new Date();
+
+  const sale = {
+    id: crypto.randomUUID(),
+    ts: now.toISOString(),
+    items: cart.map(c => ({ ...c })),
+    subtotal: sub,
+    discount: disc,
+    total,
+    method
+  };
+
+  sales.push(sale);
+
+  // Deduct inventory
+  cart.forEach(c => {
+    const inv = inventory.find(i => i.id === c.id);
+    if (inv) inv.qty = Math.max(0, inv.qty - c.qty);
+  });
+
+  save();
+  showReceipt(sale, now);
+  cart = [];
+  document.getElementById('discount-val').value = '';
+  renderCart();
+  renderPOS();
+}
+
+function showReceipt(sale, now) {
+  const dateStr = now.toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' });
+  const timeStr = now.toLocaleTimeString('en-US', { hour:'2-digit', minute:'2-digit' });
+
+  document.getElementById('receipt-content').innerHTML = `
+    <div class="receipt" id="printable-receipt">
+      <h3>CARDVAULT</h3>
+      <div class="r-meta">${dateStr} · ${timeStr}<br>Payment: ${sale.method}</div>
+      <hr>
+      ${sale.items.map(i => `
+        <div class="r-line"><span>${esc(i.name)} ×${i.qty}</span><span>$${(i.price*i.qty).toFixed(2)}</span></div>
+      `).join('')}
+      <hr>
+      <div class="r-line"><span>Subtotal</span><span>$${sale.subtotal.toFixed(2)}</span></div>
+      ${sale.discount > 0 ? `<div class="r-line"><span>Discount</span><span>-$${sale.discount.toFixed(2)}</span></div>` : ''}
+      <div class="r-line r-total"><span>TOTAL</span><span>$${sale.total.toFixed(2)}</span></div>
+      <div class="r-footer">Thank you for shopping with us!<br>Ref: ${sale.id.slice(0,8).toUpperCase()}</div>
+    </div>
+  `;
+  document.getElementById('receipt-modal').classList.add('open');
+}
+
+function printReceipt() {
+  const content = document.getElementById('printable-receipt').outerHTML;
+  const w = window.open('','_blank','width=400,height=600');
+  w.document.write(`<html><head><title>Receipt</title><link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"><style>body{font-family:'DM Mono',monospace;padding:20px}.receipt h3{font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:2px;text-align:center}.r-meta{text-align:center;color:#555;font-size:11px;margin-bottom:16px}hr{border:none;border-top:1px dashed #bbb;margin:12px 0}.r-line{display:flex;justify-content:space-between;margin-bottom:4px}.r-total{font-weight:700;font-size:16px}.r-footer{text-align:center;color:#888;font-size:10px;margin-top:14px}</style></head><body>${content}</body></html>`);
+  w.document.close();
+  w.print();
+}
+
+// ============================================================
+// MODAL + TOAST
+// ============================================================
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+document.querySelectorAll('.overlay').forEach(o => {
+  o.addEventListener('click', e => { if (e.target === o) o.classList.remove('open'); });
+});
+
+let toastTimer;
+function toast(msg, type = '') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = `show ${type}`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.className = '', 2500);
+}
+
+// ============================================================
+// INIT
+// ============================================================
+renderInventory();
+</script>
+</body>
+</html>
